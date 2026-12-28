@@ -1,4 +1,4 @@
-# md2epub: task board
+# md2format: task board
 
 A Rust CLI that converts rich Markdown (inline HTML, SVG/PNG/JPG references) or HTML into a reflowable EPUB 3 that can be handwritten on with a Kindle Scribe (via Send to Kindle) or a reMarkable. One static binary per OS.
 
@@ -30,8 +30,8 @@ T0 ──► T1 T2 T3 T4 T5 T6 T7 T8 T9 (parallel) ──► T10
 ### CLI
 
 ```
-md2epub <inputs...> -o book.epub
-md2epub build book.toml
+md2format <inputs...> -o book.epub
+md2format build book.toml
   --profile scribe|remarkable|remarkable-pro|generic   (default generic)
   --title --author --lang --cover <img>
   --split-level 1|2|none
@@ -106,7 +106,7 @@ OEBPS/css/base.css
 
 **Owns:** `Cargo.toml`, `src/main.rs`, `src/model.rs`, `src/ctx.rs`, `src/dom.rs`, `src/pipeline.rs`, stub versions of every other module, `tests/fixtures/`, `.gitignore`, `.github/workflows/ci.yml`.
 
-- Install Rust stable with `rustup` if missing. `git init`, `cargo init --name md2epub`.
+- Install Rust stable with `rustup` if missing. `git init`, `cargo init --name md2format`.
 - Implement the shared types, `Ctx` (resource store with content-hash dedupe, warnings), and `dom.rs`. `serialize_xhtml` must produce well-formed XML: void elements self-closed, attributes quoted, text escaped, named entities such as `&nbsp;` written as numeric references.
 - Write `pipeline.rs` exactly as in the contract, and a stub for each module of T1 to T9 with its final public signature and a valid placeholder result (for example `svg::rasterize` returns a 1×1 white PNG, `markdown::render` wraps the text in `<pre>`, `epub::write` writes a minimal valid EPUB with the chapters).
 - Fixtures: `kitchen-sink.md` (GFM table, footnotes, task list, inline HTML, inline `<svg>`, referenced `.svg`/`.png`/`.jpg`, a remote image URL, fenced code in two languages, inline and display math, a Mermaid block, YAML front matter), `page.html`, `book.toml`, and the small image files they reference.

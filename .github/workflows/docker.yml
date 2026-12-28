@@ -1,6 +1,6 @@
 # Builds the minimal Confluence-publishing image (see Dockerfile) for
 # linux/amd64 and linux/arm64 on native runners and pushes one multi-arch tag
-# to Docker Hub as kdrakop/md2epub (override with the repository variable
+# to Docker Hub as kdrakop/md2format (override with the repository variable
 # DOCKERHUB_IMAGE).
 #
 # Needs repository secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (a Docker
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'kdrakop/md2epub' }}
+  IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'kdrakop/md2format' }}
 
 jobs:
   build:

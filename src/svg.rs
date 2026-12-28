@@ -131,7 +131,7 @@ fn rasterize_within(
     let dir: Option<PathBuf> = resources_dir.map(Path::to_path_buf);
     let (tx, rx) = mpsc::channel();
     std::thread::Builder::new()
-        .name("md2epub-svg".into())
+        .name("md2format-svg".into())
         .stack_size(64 * 1024 * 1024)
         .spawn(move || {
             let result = catch_unwind(AssertUnwindSafe(|| {
@@ -668,7 +668,7 @@ mod tests {
     fn linked_image_resolves_against_resources_dir() {
         let (svg, dir) = fixture("linked-image.svg");
         let with = rasterize(&svg, Some(&dir), 1860, 2480, 1.0).unwrap();
-        let missing = std::env::temp_dir().join("md2epub-no-such-dir-for-svg-test");
+        let missing = std::env::temp_dir().join("md2format-no-such-dir-for-svg-test");
         let without = rasterize(&svg, Some(&missing), 1860, 2480, 1.0).unwrap();
         assert_eq!((with.width, with.height), (120, 80));
         assert_ne!(

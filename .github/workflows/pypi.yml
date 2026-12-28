@@ -1,0 +1,82 @@
+# Builds wheels (the md2format binary plus the python/ wrapper) and an sdist,
+# and uploads them to PyPI as md2format.
+#
+# Uses PyPI trusted publishing: on pypi.org add a (pending) publisher for
+# project md2format with this repository, workflow pypi.yml, environment pypi.
+name: PyPI
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: wheel (${{ matrix.name }})
+    strategy:
+      fail-fast: true
+      matrix:
+        # Native runners only (no cross-compiling of the C/asm in ring).
+        include:
+          - { name: linux-x64, runner: ubuntu-24.04 }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm }
+          - { name: musllinux-x64, runner: ubuntu-24.04, target: x86_64-unknown-linux-musl, manylinux: musllinux_1_2 }
+          - { name: musllinux-arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, manylinux: musllinux_1_2 }
+          - { name: macos-arm64, runner: macos-latest }
+          - { name: macos-x64, runner: macos-15-intel }
+          - { name: windows-x64, runner: windows-latest }
+          - { name: windows-arm64, runner: windows-11-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          args: --release --out dist
+          manylinux: ${{ matrix.manylinux || 'auto' }}
+      - name: Smoke test
+        # pip on the glibc runner will not install a musllinux wheel.
+        if: ${{ !matrix.target }}
+        run: |
+          pip install md2format --no-index --find-links dist
+          python python/test_md2format.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pypi-${{ matrix.name }}
+          path: dist
+          if-no-files-found: error
+
+  sdist:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pypi-sdist
+          path: dist
+          if-no-files-found: error
+
+  publish:
+    needs: [wheels, sdist]
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pypi-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1

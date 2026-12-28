@@ -7,7 +7,7 @@ date: 2026-01-15
 
 # Kitchen Sink
 
-This fixture exercises every feature md2epub supports. It has *emphasis*,
+This fixture exercises every feature md2format supports. It has *emphasis*,
 **strong text**, ~~strikethrough~~, `inline code`, an autolink
 https://example.org and a footnote reference.[^1] A non-breaking&nbsp;space
 and an ampersand & a less-than sign < stay escaped.

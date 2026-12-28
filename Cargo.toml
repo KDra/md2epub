@@ -1,11 +1,11 @@
 [package]
-name = "md2epub"
+name = "md2format"
 version = "0.1.3"
 edition = "2024"
 description = "Convert rich Markdown or HTML into reflowable EPUB 3 for handwriting on Kindle Scribe and reMarkable"
 license = "MIT"
 # Used by dist for release download URLs; change it if the GitHub repo lives elsewhere.
-repository = "https://github.com/KDra/md2epub"
+repository = "https://github.com/KDra/md2format"
 publish = false
 
 [features]
@@ -54,10 +54,10 @@ mermaid-rs-renderer = { version = "0.3.1", default-features = false, optional = 
 # T8
 # T9
 zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
-# User defaults (`md2epub config`): config dir lookup and comment-preserving edits.
+# User defaults (`md2format config`): config dir lookup and comment-preserving edits.
 dirs = "7.0.0"
 toml_edit = "0.25.20"
-# Confluence export and publish (`--format confluence`, `md2epub publish`).
+# Confluence export and publish (`--format confluence`, `md2format publish`).
 roxmltree = "0.21.2"
 serde_json = "1.0.154"
 

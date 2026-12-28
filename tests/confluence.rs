@@ -1,4 +1,4 @@
-//! End-to-end tests of `--format confluence` and `md2epub publish`.
+//! End-to-end tests of `--format confluence` and `md2format publish`.
 //!
 //! `publish` talks to an in-process mock of the Confluence Data Center REST
 //! API v1 on 127.0.0.1 (a `TcpListener` with a tiny HTTP/1.1 parser) that
@@ -544,14 +544,14 @@ impl Run {
     }
 }
 
-/// Runs md2epub with an empty user config, the given token, and no
+/// Runs md2format with an empty user config, the given token, and no
 /// proxies. The token must never show up in the output.
 fn run(args: &[&str], token: Option<&str>, dir: &Path) -> Run {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_md2epub"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_md2format"));
     cmd.args(args)
         .current_dir(dir)
-        .env("MD2EPUB_CONFIG", dir.join("no-config.toml"))
-        .env_remove("MD2EPUB_CONFLUENCE_TOKEN");
+        .env("MD2FORMAT_CONFIG", dir.join("no-config.toml"))
+        .env_remove("MD2FORMAT_CONFLUENCE_TOKEN");
     for v in [
         "HTTP_PROXY",
         "http_proxy",
@@ -563,7 +563,7 @@ fn run(args: &[&str], token: Option<&str>, dir: &Path) -> Run {
         cmd.env_remove(v);
     }
     if let Some(t) = token {
-        cmd.env("MD2EPUB_CONFLUENCE_TOKEN", t);
+        cmd.env("MD2FORMAT_CONFLUENCE_TOKEN", t);
     }
     let out = cmd.output().unwrap();
     let run = Run { out };
@@ -731,9 +731,9 @@ fn config_keys_and_help() {
     let tmp = TempDir::new().unwrap();
     let cfg = tmp.path().join("cfg.toml");
     let with_cfg = |args: &[&str]| {
-        let out = Command::new(env!("CARGO_BIN_EXE_md2epub"))
+        let out = Command::new(env!("CARGO_BIN_EXE_md2format"))
             .args(args)
-            .env("MD2EPUB_CONFIG", &cfg)
+            .env("MD2FORMAT_CONFIG", &cfg)
             .output()
             .unwrap();
         (
@@ -819,7 +819,7 @@ fn publish_creates_page_then_attachments_then_body() {
     );
     for a in mock.atts(&id) {
         assert!(page.body.contains(&format!("ri:filename=\"{}\"", a.title)));
-        assert!(a.comment.starts_with("md2epub sha256:"));
+        assert!(a.comment.starts_with("md2format sha256:"));
     }
     // The placeholder only lived in version 1.
     let first: Value = serde_json::from_slice(
@@ -893,8 +893,8 @@ fn publish_exported_dir_updates_skips_changes_and_prunes() {
     let id = mock.add_page("Team Guide", 3);
     let same = std::fs::read(dir.join("attachments").join(&names[0])).unwrap();
     let sha = hex_sha(&same);
-    mock.add_att(&id, &names[0], &same, &format!("md2epub sha256:{sha}"));
-    let changed_id = mock.add_att(&id, &names[1], b"old bytes", "md2epub sha256:00");
+    mock.add_att(&id, &names[0], &same, &format!("md2format sha256:{sha}"));
+    let changed_id = mock.add_att(&id, &names[1], b"old bytes", "md2format sha256:00");
     let stale = mock.add_att(&id, "stale.png", b"x", "");
     let unused = mock.add_att(&id, "keep-me.png", b"y", "");
     let r = run(
@@ -952,7 +952,12 @@ fn publish_update_without_prune_keeps_attachments_and_skips_unchanged() {
     let id = mock.add_page("Team Guide", 1);
     for n in &names {
         let data = std::fs::read(dir.join("attachments").join(n)).unwrap();
-        mock.add_att(&id, n, &data, &format!("md2epub sha256:{}", hex_sha(&data)));
+        mock.add_att(
+            &id,
+            n,
+            &data,
+            &format!("md2format sha256:{}", hex_sha(&data)),
+        );
     }
     mock.add_att(&id, "manual.png", b"m", "");
     run(
@@ -1068,7 +1073,7 @@ fn auth_errors_are_clear_and_never_show_the_token() {
     )
     .fails();
     assert!(
-        r.stderr().contains("MD2EPUB_CONFLUENCE_TOKEN"),
+        r.stderr().contains("MD2FORMAT_CONFLUENCE_TOKEN"),
         "{}",
         r.stderr()
     );
@@ -1079,14 +1084,14 @@ fn auth_errors_are_clear_and_never_show_the_token() {
     );
 
     // --token-env names another variable.
-    let out = Command::new(env!("CARGO_BIN_EXE_md2epub"))
+    let out = Command::new(env!("CARGO_BIN_EXE_md2format"))
         .args(publish_args(
             &mock,
             &[md.to_str().unwrap(), "--token-env", "MY_PAT", "-v"],
         ))
         .current_dir(tmp.path())
-        .env("MD2EPUB_CONFIG", tmp.path().join("none.toml"))
-        .env_remove("MD2EPUB_CONFLUENCE_TOKEN")
+        .env("MD2FORMAT_CONFIG", tmp.path().join("none.toml"))
+        .env_remove("MD2FORMAT_CONFLUENCE_TOKEN")
         .env_remove("HTTP_PROXY")
         .env_remove("http_proxy")
         .env("MY_PAT", TOKEN)

@@ -47,7 +47,7 @@ use crate::model::{Chapter, Heading};
 /// Marker attribute holding an element's original `id` when [`sanitize`]
 /// had to change it. [`fix_links`] uses it to resolve links from other
 /// files and then strips it.
-pub const ORIG_ID_ATTR: &str = "data-md2epub-orig-id";
+pub const ORIG_ID_ATTR: &str = "data-md2format-orig-id";
 
 // ---------------------------------------------------------------------------
 // Element and attribute policy
@@ -878,12 +878,12 @@ fn clean_element(el: &Handle, ctx: &mut Ctx) {
 /// Attribute where [`sanitize`] keeps an `<img>`'s `srcset` (which is not
 /// valid EPUB XHTML) for `assets::transform`, which uses its candidates
 /// when `src` is missing or cannot be loaded, and then removes it.
-pub const SRCSET_ATTR: &str = "data-md2epub-srcset";
+pub const SRCSET_ATTR: &str = "data-md2format-srcset";
 
 /// Attribute where [`sanitize`] keeps the `srcset` values of a `<picture>`'s
 /// `<source>` elements (one per line, in document order) on its `<img>`,
 /// as further fallbacks for `assets::transform`.
-pub const SOURCES_ATTR: &str = "data-md2epub-sources";
+pub const SOURCES_ATTR: &str = "data-md2format-sources";
 
 /// Copies the `srcset` of a `<picture>`'s `<source>` children onto its
 /// `<img>` (see [`SOURCES_ATTR`]) before the sources are removed.
@@ -2420,7 +2420,7 @@ mod tests {
             "{out}"
         );
         assert!(
-            out.contains(r#"<img src="a.png" height="20" data-md2epub-srcset="b.png 2x" style="float: left; width: 50%"/>"#),
+            out.contains(r#"<img src="a.png" height="20" data-md2format-srcset="b.png 2x" style="float: left; width: 50%"/>"#),
             "{out}"
         );
         assert!(
@@ -3295,9 +3295,9 @@ mod tests {
             !out.contains("<source") && !out.contains("<picture"),
             "{out}"
         );
-        assert!(out.contains(r#"data-md2epub-srcset="i.png 2x""#), "{out}");
+        assert!(out.contains(r#"data-md2format-srcset="i.png 2x""#), "{out}");
         assert!(
-            out.contains("data-md2epub-sources=\"p.webp 1x, p2.webp 2x&#10;p.png\""),
+            out.contains("data-md2format-sources=\"p.webp 1x, p2.webp 2x&#10;p.png\""),
             "{out}"
         );
     }

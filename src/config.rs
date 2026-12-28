@@ -1,10 +1,10 @@
 //! Option resolution (owned by T1).
 //!
 //! Contract: [`resolve_with`] merges, in order of precedence,
-//! command-line flags > `book.toml` (for `md2epub build book.toml`) >
+//! command-line flags > `book.toml` (for `md2format build book.toml`) >
 //! YAML front matter of the first input (`title`, `author`/`authors`, `lang`,
 //! `date`, `cover`) > the user config ([`UserConfig`], edited with
-//! `md2epub config`) > profile defaults, and returns the options plus the
+//! `md2format config`) > profile defaults, and returns the options plus the
 //! input files in book order. [`resolve`] is the same without a user config.
 //!
 //! The user config may set `profile`, so the profile-derived defaults (`svg`,
@@ -57,13 +57,13 @@
 //! ```
 //!
 //! Unknown keys are an error so that typos do not go unnoticed. As a
-//! convenience, `md2epub book.toml` (a single `.toml` input and no
-//! subcommand) behaves like `md2epub build book.toml`.
+//! convenience, `md2format book.toml` (a single `.toml` input and no
+//! subcommand) behaves like `md2format build book.toml`.
 //!
 //! Boolean flags (`--grayscale`, `--offline`, `-v`) switch a setting on and
 //! their negations (`--no-grayscale`, `--no-offline`, `--no-verbose`) switch
 //! it off; `book.toml` decides when neither is given. If a [`Cli`] carries
-//! both `build` and positional inputs (`md2epub a.md build book.toml`), the
+//! both `build` and positional inputs (`md2format a.md build book.toml`), the
 //! positional inputs replace the TOML `inputs`.
 //!
 //! A cover given by `--cover` or `book.toml` must exist (a missing one is an
@@ -124,7 +124,7 @@ const TOML_KEYS: &[&str] = &[
     "confluence-parent-id",
 ];
 
-/// Keys accepted in the user config, in `md2epub config list` order.
+/// Keys accepted in the user config, in `md2format config list` order.
 pub const USER_KEYS: &[&str] = &[
     "profile",
     "author",
@@ -184,7 +184,7 @@ pub fn canonical_key(raw: &str) -> String {
     }
 }
 
-/// User defaults read from the user config file (see `md2epub config`).
+/// User defaults read from the user config file (see `md2format config`).
 /// `Default` is "no user config".
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UserConfig {
@@ -229,7 +229,7 @@ impl UserConfig {
         };
         let mut user = UserConfig::from_toml_str(&text, &parent_dir(path)).with_context(|| {
             format!(
-                "in user config {} (fix it with `md2epub config edit`, or remove it with `md2epub config reset`)",
+                "in user config {} (fix it with `md2format config edit`, or remove it with `md2format config reset`)",
                 path.display()
             )
         })?;
@@ -278,7 +278,7 @@ pub fn resolve_with(
 ) -> Result<(Options, Vec<PathBuf>)> {
     let mut flags = Layer::from_flags(&cli.flags)?;
 
-    // `md2epub publish <inputs...>` converts like `md2epub <inputs...>`.
+    // `md2format publish <inputs...>` converts like `md2format <inputs...>`.
     let positional: Vec<PathBuf> = match &cli.command {
         Some(Command::Publish(args)) => cli.inputs.iter().chain(&args.inputs).cloned().collect(),
         _ => cli.inputs.clone(),
@@ -288,7 +288,7 @@ pub fn resolve_with(
     let toml_path = match &cli.command {
         Some(Command::Build { config }) => Some(config.clone()),
         Some(Command::Config { .. }) => {
-            bail!("`md2epub config` manages user defaults and converts nothing")
+            bail!("`md2format config` manages user defaults and converts nothing")
         }
         _ if shortcut => Some(positional[0].clone()),
         _ => None,
@@ -326,13 +326,13 @@ pub fn resolve_with(
             |p| format!("your user config {}", p.display()),
         );
         bail!(
-            "CSS file not found: {} (set as `css` in {file}; change it with `md2epub config set css <file>` or remove it with `md2epub config unset css`)",
+            "CSS file not found: {} (set as `css` in {file}; change it with `md2format config set css <file>` or remove it with `md2format config unset css`)",
             css.display()
         );
     }
     // An `.epub` output named on the command line, in book.toml or in front
     // matter asks for an EPUB: it wins over a `format` that only comes from
-    // the user config (`md2epub config set format confluence`), so such
+    // the user config (`md2format config set format confluence`), so such
     // books keep building.
     if merged.format.is_none()
         && merged.output.as_ref().is_some_and(|o| {
@@ -349,7 +349,7 @@ pub fn resolve_with(
     Ok((opts, inputs))
 }
 
-/// `md2epub book.toml` without the `build` subcommand.
+/// `md2format book.toml` without the `build` subcommand.
 fn is_toml_shortcut(inputs: &[PathBuf]) -> bool {
     inputs.len() == 1
         && inputs[0]
@@ -367,7 +367,7 @@ fn check_inputs(inputs: &[PathBuf], toml: Option<&Path>) -> Result<()> {
                 t.display()
             ),
             None => bail!(
-                "no input files given (usage: md2epub <inputs...> -o book.epub, md2epub build book.toml, or md2epub config)"
+                "no input files given (usage: md2format <inputs...> -o book.epub, md2format build book.toml, or md2format config)"
             ),
         }
     }
@@ -381,12 +381,12 @@ fn check_inputs(inputs: &[PathBuf], toml: Option<&Path>) -> Result<()> {
         if !input.is_file() {
             if input.as_os_str() == "build" {
                 bail!(
-                    "input file not found: build (to build from a book file, run `md2epub build <book.toml>`)"
+                    "input file not found: build (to build from a book file, run `md2format build <book.toml>`)"
                 );
             }
             if input.as_os_str() == "config" {
                 bail!(
-                    "input file not found: config (to change your defaults, run `md2epub config`)"
+                    "input file not found: config (to change your defaults, run `md2format config`)"
                 );
             }
             bail!("input file not found: {}", input.display());
@@ -565,7 +565,7 @@ impl Layer {
             if TOKEN_KEYS.contains(&key.as_str()) {
                 bail!(
                     "key `{raw_key}`: the Confluence token is never read from a file; \
-                     set the MD2EPUB_CONFLUENCE_TOKEN environment variable (or name another one with --token-env)"
+                     set the MD2FORMAT_CONFLUENCE_TOKEN environment variable (or name another one with --token-env)"
                 );
             }
             if source == TomlSource::User {
@@ -1186,7 +1186,7 @@ mod tests {
     }
 
     fn cli(args: &[&str]) -> Cli {
-        let mut v = vec!["md2epub"];
+        let mut v = vec!["md2format"];
         v.extend_from_slice(args);
         Cli::try_parse_from(v).unwrap()
     }
@@ -1698,7 +1698,7 @@ mod tests {
             flags: Flags::default(),
         };
         let err = err_of(resolve(&c, None));
-        assert!(err.contains("md2epub build"), "{err}");
+        assert!(err.contains("md2format build"), "{err}");
     }
 
     #[test]
@@ -1839,7 +1839,7 @@ mod tests {
         let err = err_of(resolve_with(&cli(&[&md]), None, &u));
         assert!(err.contains("missing.css"), "{err}");
         assert!(err.contains("config.toml"), "{err}");
-        assert!(err.contains("md2epub config unset css"), "{err}");
+        assert!(err.contains("md2format config unset css"), "{err}");
         // A --css flag replaces it, so the missing default does not matter.
         let css = path_str(&fixture("extra.css"));
         let (o, _) = resolve_with(&cli(&[&md, "--css", &css]), None, &u).unwrap();
@@ -1965,7 +1965,7 @@ mod tests {
         let err = format!("{:#}", UserConfig::load(&path).unwrap_err());
         assert!(err.contains(&path.display().to_string()), "{err}");
         assert!(err.contains("`margin`"), "{err}");
-        assert!(err.contains("md2epub config"), "{err}");
+        assert!(err.contains("md2format config"), "{err}");
     }
 
     #[test]
@@ -2010,7 +2010,7 @@ mod tests {
             ("confluence-space = \"a b\"", "invalid space key"),
             ("confluence-parent-id = \"abc\"", "invalid page id"),
             ("confluence-token = \"x\"", "never read from a file"),
-            ("token = \"x\"", "MD2EPUB_CONFLUENCE_TOKEN"),
+            ("token = \"x\"", "MD2FORMAT_CONFLUENCE_TOKEN"),
         ] {
             let err = format!(
                 "{:#}",

@@ -447,7 +447,7 @@ impl TempDir {
                 .map(|d| d.subsec_nanos())
                 .unwrap_or(0);
             let dir = base.join(format!(
-                "md2epub-mermaid-{}-{}-{nanos}",
+                "md2format-mermaid-{}-{}-{nanos}",
                 std::process::id(),
                 COUNTER.fetch_add(1, Ordering::Relaxed)
             ));

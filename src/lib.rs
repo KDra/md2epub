@@ -1,4 +1,4 @@
-//! md2epub: convert rich Markdown or HTML into a reflowable EPUB 3 for
+//! md2format: convert rich Markdown or HTML into a reflowable EPUB 3 for
 //! handwriting on Kindle Scribe and reMarkable.
 //!
 //! See `TASKS.md` for the module contracts and [`pipeline`] for the flow.

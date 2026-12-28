@@ -1,8 +1,8 @@
 //! Command-line interface (owned by T1).
 //!
 //! ```text
-//! md2epub <inputs...> -o book.epub
-//! md2epub build book.toml
+//! md2format <inputs...> -o book.epub
+//! md2format build book.toml
 //! ```
 //!
 //! Every option is an `Option`/flag so that `config::resolve` can tell
@@ -27,7 +27,7 @@ use crate::model::{
 /// skipped. Bold is plain text when stdout is not a terminal or `NO_COLOR`
 /// is set (clap strips the styling).
 ///
-/// The global options are hidden from the help of `md2epub config`, which
+/// The global options are hidden from the help of `md2format config`, which
 /// does not use them.
 pub fn command_with_defaults(
     defaults: &[(&str, String)],
@@ -36,7 +36,7 @@ pub fn command_with_defaults(
     let mut cmd = Cli::command();
     let bold = Style::new().bold();
     for (id, text) in defaults {
-        // `url`, `space` and `parent_id` belong to `md2epub publish`.
+        // `url`, `space` and `parent_id` belong to `md2format publish`.
         if ["url", "space", "parent_id"].contains(id) {
             let text = text.clone();
             let id = *id;
@@ -112,7 +112,7 @@ pub fn command_with_defaults(
     cmd.mut_subcommand("publish", |c| c.args(publish_args))
 }
 
-/// Global options left out of `md2epub publish --help`.
+/// Global options left out of `md2format publish --help`.
 const PUBLISH_HIDDEN: &[&str] = &[
     "output",
     "output_location",
@@ -146,7 +146,7 @@ fn add_args(mut cmd: clap::Command, args: &[clap::Arg]) -> clap::Command {
 /// Convert Markdown or HTML into a reflowable EPUB 3 for e-ink devices.
 #[derive(Debug, Clone, Parser, PartialEq)]
 #[command(
-    name = "md2epub",
+    name = "md2format",
     version,
     about,
     args_conflicts_with_subcommands = false,
@@ -171,11 +171,11 @@ pub enum Command {
         /// Path to `book.toml`.
         config: PathBuf,
     },
-    /// Show or change your default settings (run `md2epub config list` to see them).
+    /// Show or change your default settings (run `md2format config list` to see them).
     #[command(
         long_about = "Show or change your default settings.\n\n\
-            Defaults live in a TOML file (`md2epub config path` prints where; the \
-            MD2EPUB_CONFIG environment variable overrides the location). They apply to \
+            Defaults live in a TOML file (`md2format config path` prints where; the \
+            MD2FORMAT_CONFIG environment variable overrides the location). They apply to \
             every conversion; front matter, book.toml and command-line flags still win.",
         after_help = CONFIG_KEYS_HELP
     )]
@@ -189,7 +189,7 @@ pub enum Command {
             Converts the inputs (Markdown, HTML or a book.toml) to Confluence storage format, \
             or takes a directory written by `--format confluence`, and creates or updates one \
             page through the REST API, uploading images, diagrams and math as attachments.\n\n\
-            The personal access token is read from the MD2EPUB_CONFLUENCE_TOKEN environment \
+            The personal access token is read from the MD2FORMAT_CONFLUENCE_TOKEN environment \
             variable (or the variable named by --token-env); it is never accepted as an \
             argument or a config key.",
         after_help = PUBLISH_HELP
@@ -197,18 +197,18 @@ pub enum Command {
     Publish(PublishArgs),
 }
 
-/// Examples under `md2epub publish --help`.
+/// Examples under `md2format publish --help`.
 const PUBLISH_HELP: &str = "\
 Examples:
-  export MD2EPUB_CONFLUENCE_TOKEN=...   # Profile > Personal Access Tokens
-  md2epub publish notes.md --url https://wiki.example.com --space DOCS --parent-id 12345
-  md2epub publish notes.md --page-id 67890 --dry-run
-  md2epub notes.md --format confluence -o notes.confluence && md2epub publish notes.confluence
+  export MD2FORMAT_CONFLUENCE_TOKEN=...   # Profile > Personal Access Tokens
+  md2format publish notes.md --url https://wiki.example.com --space DOCS --parent-id 12345
+  md2format publish notes.md --page-id 67890 --dry-run
+  md2format notes.md --format confluence -o notes.confluence && md2format publish notes.confluence
 
-url, space and parent id may be saved with `md2epub config set confluence-url ...`,
+url, space and parent id may be saved with `md2format config set confluence-url ...`,
 `confluence-space` and `confluence-parent-id` (or set in book.toml).";
 
-/// Options of `md2epub publish`.
+/// Options of `md2format publish`.
 #[derive(Debug, Clone, Args, PartialEq, Default)]
 pub struct PublishArgs {
     /// Markdown/HTML inputs, a book.toml, or one directory written by --format confluence.
@@ -251,26 +251,26 @@ pub struct PublishArgs {
     #[arg(
         long = "token-env",
         value_name = "NAME",
-        default_value = "MD2EPUB_CONFLUENCE_TOKEN"
+        default_value = "MD2FORMAT_CONFLUENCE_TOKEN"
     )]
     pub token_env: String,
 }
 
-/// Settable keys, shown under `md2epub config --help`.
+/// Settable keys, shown under `md2format config --help`.
 const CONFIG_KEYS_HELP: &str = "\
 Keys: profile, author, lang, split-level, notes, notes-style, notes-pages, margin,
       line-spacing, math, svg, grayscale, offline, verbose, css, output-location,
       follow-links, format, confluence-toc (the same values as the flags of the same
       name), confluence-url, confluence-space, confluence-parent-id (defaults for
-      `md2epub publish`; the token is only read from the environment)
+      `md2format publish`; the token is only read from the environment)
 
 Examples:
-  md2epub config set profile scribe
-  md2epub config set author \"Ada Lovelace\" \"Charles Babbage\"
-  md2epub config set grayscale true
-  md2epub config unset profile";
+  md2format config set profile scribe
+  md2format config set author \"Ada Lovelace\" \"Charles Babbage\"
+  md2format config set grayscale true
+  md2format config unset profile";
 
-/// Actions of `md2epub config`. Without one, `list` runs.
+/// Actions of `md2format config`. Without one, `list` runs.
 #[derive(Debug, Clone, Subcommand, PartialEq)]
 pub enum ConfigAction {
     /// List every setting with its effective default and where it comes from (the default action).
@@ -448,13 +448,20 @@ mod tests {
 
     #[test]
     fn parses_inputs_and_build() {
-        let cli =
-            Cli::try_parse_from(["md2epub", "a.md", "b.html", "-o", "x.epub", "--math", "off"])
-                .unwrap();
+        let cli = Cli::try_parse_from([
+            "md2format",
+            "a.md",
+            "b.html",
+            "-o",
+            "x.epub",
+            "--math",
+            "off",
+        ])
+        .unwrap();
         assert_eq!(cli.inputs.len(), 2);
         assert_eq!(cli.flags.math, Some(MathMode::Off));
-        let cli =
-            Cli::try_parse_from(["md2epub", "build", "book.toml", "--profile", "scribe"]).unwrap();
+        let cli = Cli::try_parse_from(["md2format", "build", "book.toml", "--profile", "scribe"])
+            .unwrap();
         assert_eq!(
             cli.command,
             Some(Command::Build {
@@ -467,7 +474,7 @@ mod tests {
     #[test]
     fn global_flags_before_build_and_repeated_authors() {
         let cli = Cli::try_parse_from([
-            "md2epub",
+            "md2format",
             "--grayscale",
             "--author",
             "A",
@@ -507,29 +514,29 @@ mod tests {
     #[test]
     fn negative_boolean_flags() {
         let cli =
-            Cli::try_parse_from(["md2epub", "a.md", "--no-offline", "--no-grayscale"]).unwrap();
+            Cli::try_parse_from(["md2format", "a.md", "--no-offline", "--no-grayscale"]).unwrap();
         assert!(cli.flags.no_offline && !cli.flags.offline);
         assert!(cli.flags.no_grayscale && !cli.flags.grayscale);
         // The last of a flag and its negation wins.
         let cli =
-            Cli::try_parse_from(["md2epub", "a.md", "--no-offline", "--offline", "-v"]).unwrap();
+            Cli::try_parse_from(["md2format", "a.md", "--no-offline", "--offline", "-v"]).unwrap();
         assert!(cli.flags.offline && !cli.flags.no_offline && cli.flags.verbose);
-        let cli = Cli::try_parse_from(["md2epub", "a.md", "-v", "--no-verbose"]).unwrap();
+        let cli = Cli::try_parse_from(["md2format", "a.md", "-v", "--no-verbose"]).unwrap();
         assert!(!cli.flags.verbose && cli.flags.no_verbose);
     }
 
     #[test]
     fn follow_links_flags() {
-        let cli = Cli::try_parse_from(["md2epub", "a.md", "--no-follow-links"]).unwrap();
+        let cli = Cli::try_parse_from(["md2format", "a.md", "--no-follow-links"]).unwrap();
         assert!(cli.flags.no_follow_links && !cli.flags.follow_links);
-        let cli = Cli::try_parse_from(["md2epub", "a.md", "--no-follow-links", "--follow-links"])
+        let cli = Cli::try_parse_from(["md2format", "a.md", "--no-follow-links", "--follow-links"])
             .unwrap();
         assert!(cli.flags.follow_links && !cli.flags.no_follow_links);
     }
 
     #[test]
     fn build_after_positional_inputs_is_the_subcommand() {
-        let cli = Cli::try_parse_from(["md2epub", "a.md", "build", "v.toml"]).unwrap();
+        let cli = Cli::try_parse_from(["md2format", "a.md", "build", "v.toml"]).unwrap();
         assert_eq!(cli.inputs, vec![PathBuf::from("a.md")]);
         assert_eq!(
             cli.command,
@@ -541,7 +548,7 @@ mod tests {
 
     #[test]
     fn unset_options_are_none() {
-        let cli = Cli::try_parse_from(["md2epub", "a.md"]).unwrap();
+        let cli = Cli::try_parse_from(["md2format", "a.md"]).unwrap();
         assert_eq!(cli.command, None);
         assert_eq!(cli.flags, Flags::default());
     }
@@ -549,28 +556,29 @@ mod tests {
     #[test]
     fn invalid_values_are_rejected() {
         for args in [
-            &["md2epub", "a.md", "--math", "katex"][..],
-            &["md2epub", "a.md", "--notes", "sometimes"],
-            &["md2epub", "a.md", "--notes-pages", "many"],
-            &["md2epub", "a.md", "--line-spacing", "wide"],
-            &["md2epub", "a.md", "--margin", "huge"],
-            &["md2epub", "a.md", "--no-such-flag"],
-            &["md2epub", "build"],
+            &["md2format", "a.md", "--math", "katex"][..],
+            &["md2format", "a.md", "--notes", "sometimes"],
+            &["md2format", "a.md", "--notes-pages", "many"],
+            &["md2format", "a.md", "--line-spacing", "wide"],
+            &["md2format", "a.md", "--margin", "huge"],
+            &["md2format", "a.md", "--no-such-flag"],
+            &["md2format", "build"],
         ] {
             assert!(Cli::try_parse_from(args).is_err(), "{args:?}");
         }
-        let err = Cli::try_parse_from(["md2epub", "a.md", "--svg", "pdf"])
+        let err = Cli::try_parse_from(["md2format", "a.md", "--svg", "pdf"])
             .unwrap_err()
             .to_string();
         assert!(err.contains("rasterize, keep"), "{err}");
-        assert!(Cli::try_parse_from(["md2epub", "a.md", "--output-location", "desk"]).is_err());
+        assert!(Cli::try_parse_from(["md2format", "a.md", "--output-location", "desk"]).is_err());
     }
 
     #[test]
     fn config_subcommand_parses() {
-        let cli = Cli::try_parse_from(["md2epub", "config"]).unwrap();
+        let cli = Cli::try_parse_from(["md2format", "config"]).unwrap();
         assert_eq!(cli.command, Some(Command::Config { action: None }));
-        let cli = Cli::try_parse_from(["md2epub", "config", "set", "author", "A B", "C"]).unwrap();
+        let cli =
+            Cli::try_parse_from(["md2format", "config", "set", "author", "A B", "C"]).unwrap();
         assert_eq!(
             cli.command,
             Some(Command::Config {
@@ -580,13 +588,13 @@ mod tests {
                 })
             })
         );
-        assert!(Cli::try_parse_from(["md2epub", "config", "set", "profile"]).is_err());
-        assert!(Cli::try_parse_from(["md2epub", "config", "frobnicate"]).is_err());
+        assert!(Cli::try_parse_from(["md2format", "config", "set", "profile"]).is_err());
+        assert!(Cli::try_parse_from(["md2format", "config", "frobnicate"]).is_err());
         // `./config` is an input file, not the subcommand.
-        let cli = Cli::try_parse_from(["md2epub", "./config"]).unwrap();
+        let cli = Cli::try_parse_from(["md2format", "./config"]).unwrap();
         assert_eq!(cli.command, None);
         assert_eq!(cli.inputs, vec![PathBuf::from("./config")]);
-        let cli = Cli::try_parse_from(["md2epub", "a.md", "--output-location", "input"]).unwrap();
+        let cli = Cli::try_parse_from(["md2format", "a.md", "--output-location", "input"]).unwrap();
         assert_eq!(cli.flags.output_location, Some(OutputLocation::Input));
     }
 
@@ -611,15 +619,18 @@ mod tests {
             styled.contains(&format!("{}scribe{}", bold.render(), bold.render_reset())),
             "{styled}"
         );
-        // Conversion options are hidden from `md2epub config --help` but
-        // stay in `md2epub build --help`.
+        // Conversion options are hidden from `md2format config --help` but
+        // stay in `md2format build --help`.
         let config_help = cmd
             .find_subcommand_mut("config")
             .unwrap()
             .render_long_help()
             .to_string();
         assert!(!config_help.contains("--profile"), "{config_help}");
-        assert!(config_help.contains("md2epub config set"), "{config_help}");
+        assert!(
+            config_help.contains("md2format config set"),
+            "{config_help}"
+        );
         let build_help = cmd
             .find_subcommand_mut("build")
             .unwrap()
@@ -628,7 +639,7 @@ mod tests {
         assert!(build_help.contains("[default: scribe]"), "{build_help}");
         // Hidden copies still parse (and are then refused by main).
         let m = command_with_defaults(&defaults, None)
-            .try_get_matches_from(["md2epub", "config", "list", "--profile", "scribe"])
+            .try_get_matches_from(["md2format", "config", "list", "--profile", "scribe"])
             .unwrap();
         let cli = <Cli as clap::FromArgMatches>::from_arg_matches(&m).unwrap();
         assert_eq!(cli.flags.profile.as_deref(), Some("scribe"));

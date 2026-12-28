@@ -94,7 +94,7 @@ pub fn on_big_stack<T: Send + 'static>(
     f: impl FnOnce() -> Result<T> + Send + 'static,
 ) -> Result<T> {
     let handle = std::thread::Builder::new()
-        .name("md2epub".into())
+        .name("md2format".into())
         .stack_size(PIPELINE_STACK)
         .spawn(f)
         .context("starting the conversion thread")?;
@@ -161,7 +161,7 @@ fn resolve_run(cli: &Cli, user: &UserConfig) -> Result<(Options, Vec<PathBuf>, O
 }
 
 /// Converts the inputs of `cli` into a Confluence page in memory (for
-/// `md2epub publish`), whatever `--format` says. Returns the page, the
+/// `md2format publish`), whatever `--format` says. Returns the page, the
 /// warnings, and the resolved options.
 pub fn confluence_export(
     cli: &Cli,
@@ -708,7 +708,7 @@ mod tests {
         std::fs::write(&md, "# C\n").unwrap();
         let out_dir = format!("{}/made/", dir.path().display());
         let cli = <Cli as clap::Parser>::try_parse_from([
-            "md2epub",
+            "md2format",
             md.to_str().unwrap(),
             "--offline",
             "-o",
@@ -720,7 +720,7 @@ mod tests {
         assert!(report.output.is_file());
         // `-o c` next to `c.md` gives `c.epub`, never the input itself.
         let cli = <Cli as clap::Parser>::try_parse_from([
-            "md2epub",
+            "md2format",
             md.to_str().unwrap(),
             "--offline",
             "-o",
@@ -742,7 +742,7 @@ mod tests {
         let user =
             UserConfig::from_toml_str("output-location = \"input\"\n", Path::new(".")).unwrap();
         let cli =
-            <Cli as clap::Parser>::try_parse_from(["md2epub", md.to_str().unwrap(), "--offline"])
+            <Cli as clap::Parser>::try_parse_from(["md2format", md.to_str().unwrap(), "--offline"])
                 .unwrap();
         let report = run_on_this_thread(&cli, &user).unwrap();
         assert_eq!(report.output, sub.join("d.epub"));

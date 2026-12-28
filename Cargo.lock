@@ -1773,7 +1773,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "md2epub"
+name = "md2format"
 version = "0.1.3"
 dependencies = [
  "anyhow",

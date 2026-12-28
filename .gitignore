@@ -2,3 +2,4 @@
 *.epub
 !tests/fixtures/**/*.epub
 .DS_Store
+__pycache__/

@@ -1,0 +1,24 @@
+# Python packaging: `pip install md2format` ships the compiled `md2format`
+# binary plus the thin `md2format` module in python/ that calls it.
+# The version comes from Cargo.toml.
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "md2format"
+dynamic = ["version"]
+description = "Convert rich Markdown or HTML into reflowable EPUB 3 for handwriting on Kindle Scribe and reMarkable"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.8"
+
+[project.urls]
+Repository = "https://github.com/KDra/md2format"
+
+[tool.maturin]
+bindings = "bin"
+python-source = "python"
+module-name = "md2format"
+strip = true
+exclude = ["tests/**", "TASKS.md", "Dockerfile", ".github/**"]

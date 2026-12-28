@@ -1,4 +1,4 @@
-//! `md2epub publish`: create or update a Confluence Data Center / Server
+//! `md2format publish`: create or update a Confluence Data Center / Server
 //! page through the REST API v1 (`/rest/api/content`).
 //!
 //! Flow:
@@ -51,7 +51,7 @@ use crate::confluence::{self, Attachment, Export};
 use crate::pipeline;
 
 /// Default environment variable holding the personal access token.
-pub const TOKEN_ENV: &str = "MD2EPUB_CONFLUENCE_TOKEN";
+pub const TOKEN_ENV: &str = "MD2FORMAT_CONFLUENCE_TOKEN";
 
 /// Timeout for one whole request (uploads of large attachments included).
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
@@ -60,9 +60,9 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 /// Page size of attachment listings.
 const PAGE_LIMIT: usize = 100;
 /// Prefix of the attachment comment that records the content hash.
-const COMMENT_PREFIX: &str = "md2epub sha256:";
+const COMMENT_PREFIX: &str = "md2format sha256:";
 /// Body of a new page while its attachments upload.
-const PLACEHOLDER: &str = "<p><em>Publishing with md2epub\u{2026}</em></p>";
+const PLACEHOLDER: &str = "<p><em>Publishing with md2format\u{2026}</em></p>";
 
 /// Tokens shorter than this are not redacted: they are not real personal
 /// access tokens (those have 44 characters), and replacing a short string
@@ -120,9 +120,9 @@ fn check_no_output_flags(f: &crate::cli::Flags) -> Result<()> {
     ];
     if let Some((_, name)) = given.iter().find(|(set, _)| *set) {
         bail!(
-            "{name} does not apply to `md2epub publish`, which writes no file; \
-             to write a file, run `md2epub <inputs> -o FILE` (EPUB) or \
-             `md2epub <inputs> --format confluence -o DIR` (export directory)"
+            "{name} does not apply to `md2format publish`, which writes no file; \
+             to write a file, run `md2format <inputs> -o FILE` (EPUB) or \
+             `md2format <inputs> --format confluence -o DIR` (export directory)"
         );
     }
     Ok(())
@@ -149,7 +149,7 @@ pub(crate) fn is_insecure_remote(base: &str) -> bool {
     !loopback
 }
 
-/// Runs `md2epub publish`. Progress goes to `log` (stderr), the page URL
+/// Runs `md2format publish`. Progress goes to `log` (stderr), the page URL
 /// and the dry-run plan to `out` (stdout). Errors are already redacted.
 pub fn run(
     cli: &Cli,
@@ -185,7 +185,7 @@ fn run_with_token(
         [dir] if dir.is_dir() => {
             if !confluence::is_export_dir(dir) {
                 bail!(
-                    "{} is not a directory written by --format confluence (it has no md2epub {}); \
+                    "{} is not a directory written by --format confluence (it has no md2format {}); \
                      give Markdown/HTML files, a book.toml, or such a directory",
                     dir.display(),
                     confluence::MANIFEST_FILE
@@ -235,7 +235,7 @@ fn run_with_token(
         None => opts.confluence.url.clone().ok_or_else(|| {
             anyhow!(
                 "no Confluence URL: pass --url https://confluence.example.com \
-                 (or save it with `md2epub config set confluence-url <url>`)"
+                 (or save it with `md2format config set confluence-url <url>`)"
             )
         })?,
     };
@@ -372,7 +372,7 @@ impl Plan<'_> {
             None => {
                 let space = self.space.as_deref().ok_or_else(|| {
                     anyhow!(
-                        "no space: pass --space KEY (or save it with `md2epub config set confluence-space KEY`), \
+                        "no space: pass --space KEY (or save it with `md2format config set confluence-space KEY`), \
                          or --page-id to update a page"
                     )
                 })?;
@@ -571,7 +571,7 @@ impl Plan<'_> {
                 "type": "page",
                 "title": title,
                 "space": { "key": space },
-                "version": { "number": version + 1, "message": "Published with md2epub" },
+                "version": { "number": version + 1, "message": "Published with md2format" },
                 "body": { "storage": { "value": self.export.page_xml, "representation": "storage" } },
             });
             if let Some(p) = move_to {
@@ -664,7 +664,7 @@ impl Client {
             // ureq drops the Authorization header on a redirect, which
             // would turn a wrong --url into a misleading 401.
             .max_redirects(0)
-            .user_agent(concat!("md2epub/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("md2format/", env!("CARGO_PKG_VERSION")))
             .tls_config(TlsConfig::builder().root_certs(roots).build())
             .build()
             .into();
@@ -898,7 +898,7 @@ impl Client {
 fn multipart(a: &Attachment) -> (String, Vec<u8>) {
     let mut n = 0u32;
     let boundary = loop {
-        let b = format!("md2epub-{}-{n}", &a.sha256[..a.sha256.len().min(24)]);
+        let b = format!("md2format-{}-{n}", &a.sha256[..a.sha256.len().min(24)]);
         if !a.data.windows(b.len()).any(|w| w == b.as_bytes()) {
             break b;
         }
@@ -963,7 +963,7 @@ fn redirect_message(
         });
     format!(
         "{method} {url}: the server redirects (HTTP {status}) to {absolute}; \
-         md2epub does not follow redirects, so the token is never sent elsewhere{suggestion}"
+         md2format does not follow redirects, so the token is never sent elsewhere{suggestion}"
     )
 }
 

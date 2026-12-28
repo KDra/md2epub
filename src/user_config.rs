@@ -1,5 +1,5 @@
 //! User defaults: where the user config file lives, the values it gives,
-//! and the `md2epub config` subcommand.
+//! and the `md2format config` subcommand.
 //!
 //! The file is TOML with the keys in [`USER_KEYS`] (the long flag names),
 //! for example:
@@ -11,9 +11,9 @@
 //! grayscale = true
 //! ```
 //!
-//! It lives at `<config dir>/md2epub/config.toml` (`dirs::config_dir()`:
+//! It lives at `<config dir>/md2format/config.toml` (`dirs::config_dir()`:
 //! `~/.config` on Linux, `~/Library/Application Support` on macOS,
-//! `%APPDATA%` on Windows); the `MD2EPUB_CONFIG` environment variable names
+//! `%APPDATA%` on Windows); the `MD2FORMAT_CONFIG` environment variable names
 //! another file. Its values sit between front matter and the profile
 //! defaults (see [`crate::config`]). `config set` and `config unset` edit
 //! the file with `toml_edit`, so comments and the other keys are kept.
@@ -32,11 +32,11 @@ use crate::model::{
 use crate::profile;
 
 /// Environment variable that overrides the user config path.
-pub const ENV_VAR: &str = "MD2EPUB_CONFIG";
+pub const ENV_VAR: &str = "MD2FORMAT_CONFIG";
 
 /// First lines of a config file created by `config set` or `config edit`.
 const TEMPLATE: &str = "\
-# md2epub user defaults. Each key sets the default of the flag with the
+# md2format user defaults. Each key sets the default of the flag with the
 # same name; flags, book.toml and front matter still win. Examples:
 #
 #   profile = \"scribe\"
@@ -48,18 +48,18 @@ const TEMPLATE: &str = "\
 # margin, line-spacing, math, svg, grayscale, offline, verbose, css,
 # output-location, follow-links, format, confluence-toc, confluence-url,
 # confluence-space, confluence-parent-id. The Confluence token is never
-# stored here: set MD2EPUB_CONFLUENCE_TOKEN in the environment.
-# `md2epub config list` shows the effective values.
+# stored here: set MD2FORMAT_CONFLUENCE_TOKEN in the environment.
+# `md2format config list` shows the effective values.
 ";
 
-/// Path of the user config file: `$MD2EPUB_CONFIG` when set and not empty,
-/// else `<config dir>/md2epub/config.toml`.
+/// Path of the user config file: `$MD2FORMAT_CONFIG` when set and not empty,
+/// else `<config dir>/md2format/config.toml`.
 pub fn config_path() -> Result<PathBuf> {
     if let Some(p) = std::env::var_os(ENV_VAR).filter(|p| !p.is_empty()) {
         return Ok(PathBuf::from(p));
     }
     match dirs::config_dir() {
-        Some(dir) => Ok(dir.join("md2epub").join("config.toml")),
+        Some(dir) => Ok(dir.join("md2format").join("config.toml")),
         None => bail!(
             "cannot find the user configuration directory; set {ENV_VAR} to the path of a config file"
         ),
@@ -78,7 +78,7 @@ pub fn load() -> Result<UserConfig> {
 /// Where an effective default comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
-    /// md2epub's own default.
+    /// md2format's own default.
     BuiltIn,
     /// The default of the named profile (`svg`, `math`).
     Profile(String),
@@ -231,12 +231,12 @@ pub fn help_footer() -> String {
         .map(|p| p.display().to_string())
         .unwrap_or_else(|_| "not available".into());
     format!(
-        "Defaults in [default: ...] include your own defaults from `md2epub config` ({where_}).\n\
+        "Defaults in [default: ...] include your own defaults from `md2format config` ({where_}).\n\
          Precedence: flags > book.toml > front matter > user config > profile defaults."
     )
 }
 
-/// Runs a `md2epub config` action on the config file at `path`, writing
+/// Runs a `md2format config` action on the config file at `path`, writing
 /// its normal output to `out`.
 pub fn run(action: Option<&ConfigAction>, path: &Path, out: &mut dyn Write) -> Result<()> {
     match action.unwrap_or(&ConfigAction::List) {
@@ -292,7 +292,7 @@ fn user_key(raw: &str) -> Result<&'static str> {
     if ["token", "confluence-token", "confluence-pat", "password"].contains(&key.as_str()) {
         bail!(
             "`{raw}` cannot be saved: the Confluence token is only read from the environment \
-             (set MD2EPUB_CONFLUENCE_TOKEN, or name another variable with `md2epub publish --token-env`)"
+             (set MD2FORMAT_CONFLUENCE_TOKEN, or name another variable with `md2format publish --token-env`)"
         );
     }
     if let Some(k) = USER_KEYS.iter().find(|k| **k == key) {
@@ -404,7 +404,7 @@ fn read_document(path: &Path) -> Result<Option<toml_edit::DocumentMut>> {
     };
     let doc = text.parse::<toml_edit::DocumentMut>().map_err(|e| {
         anyhow!(
-            "{} is not valid TOML ({}); fix it with `md2epub config edit` or remove it with `md2epub config reset`",
+            "{} is not valid TOML ({}); fix it with `md2format config edit` or remove it with `md2format config reset`",
             path.display(),
             e.to_string().trim()
         )
@@ -473,7 +473,7 @@ fn set(path: &Path, raw_key: &str, values: &[String], out: &mut dyn Write) -> Re
     UserConfig::from_toml_str(&doc.to_string(), base).map_err(|e| {
         anyhow!(
             "config set {key}: not saved, because {} has another problem: {e:#} \
-             (fix it with `md2epub config edit` or `md2epub config unset <key>`)",
+             (fix it with `md2format config edit` or `md2format config unset <key>`)",
             path.display()
         )
     })?;
@@ -486,7 +486,7 @@ fn set(path: &Path, raw_key: &str, values: &[String], out: &mut dyn Write) -> Re
     writeln!(out, "{key} = {shown} (saved in {})", path.display())?;
     if key == "confluence-url" && crate::publish::is_insecure_remote(&shown) {
         eprintln!(
-            "warning: {shown} uses plain http://; `md2epub publish` refuses to send the token \
+            "warning: {shown} uses plain http://; `md2format publish` refuses to send the token \
              there unencrypted unless you pass --allow-insecure-http (use the https:// URL if the server has one)"
         );
     }
@@ -702,7 +702,7 @@ mod tests {
         );
         assert!(text.contains("\nprofile = \"remarkable\"\n"), "{text}");
         // The template comments stay at the top.
-        assert!(text.starts_with("# md2epub user defaults."), "{text}");
+        assert!(text.starts_with("# md2format user defaults."), "{text}");
 
         let msg = run_ok(
             &path,

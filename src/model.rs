@@ -284,7 +284,7 @@ pub struct Options {
     /// Add a table-of-contents macro at the top of a Confluence page
     /// (`--confluence-toc`).
     pub confluence_toc: bool,
-    /// Where `md2epub publish` sends the page (url, space, parent).
+    /// Where `md2format publish` sends the page (url, space, parent).
     pub confluence: ConfluenceTarget,
 }
 

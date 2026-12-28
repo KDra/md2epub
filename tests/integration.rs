@@ -1,4 +1,4 @@
-//! End-to-end tests: run the built `md2epub` binary on the fixtures under
+//! End-to-end tests: run the built `md2format` binary on the fixtures under
 //! every profile and inspect the resulting EPUB.
 //!
 //! Every run passes `--offline`, so no test touches the network. Assertions
@@ -43,7 +43,7 @@ fn fixture(name: &str) -> String {
 /// own defaults never leak into (or get changed by) the tests.
 fn run_raw(args: &[&str]) -> Output {
     let no_config = Path::new(env!("CARGO_TARGET_TMPDIR"))
-        .join("md2epub-no-user-config")
+        .join("md2format-no-user-config")
         .join("config.toml");
     run_with_config(args, &no_config, None)
 }
@@ -51,15 +51,15 @@ fn run_raw(args: &[&str]) -> Output {
 /// Runs the binary with `args`, the user config at `config`, and the
 /// working directory `cwd` (default: inherited).
 fn run_with_config(args: &[&str], config: &Path, cwd: Option<&Path>) -> Output {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_md2epub"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_md2format"));
     cmd.args(args)
-        .env("MD2EPUB_CONFIG", config)
+        .env("MD2FORMAT_CONFIG", config)
         .env_remove("VISUAL")
         .env_remove("EDITOR");
     if let Some(dir) = cwd {
         cmd.current_dir(dir);
     }
-    cmd.output().expect("failed to start md2epub")
+    cmd.output().expect("failed to start md2format")
 }
 
 /// Result of a successful conversion.
@@ -78,7 +78,10 @@ fn convert(args: &[&str]) -> Run {
     all.extend(["--offline", "-o", &out_str]);
     let output = run_raw(&all);
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert!(output.status.success(), "md2epub {all:?} failed:\n{stderr}");
+    assert!(
+        output.status.success(),
+        "md2format {all:?} failed:\n{stderr}"
+    );
     assert!(!stderr.contains("panicked"), "{stderr}");
     assert!(out.is_file(), "no EPUB written for {all:?}");
     Run {
@@ -1620,7 +1623,7 @@ fn links_to_explicit_inputs_are_not_duplicated() {
 }
 
 // ---------------------------------------------------------------------------
-// User config (`md2epub config`), output paths, --help defaults
+// User config (`md2format config`), output paths, --help defaults
 // ---------------------------------------------------------------------------
 
 fn stdout_of(out: &Output) -> String {
@@ -1631,7 +1634,7 @@ fn stderr_of(out: &Output) -> String {
     String::from_utf8_lossy(&out.stderr).into_owned()
 }
 
-/// Runs `md2epub config ...` against `config`, asserting success.
+/// Runs `md2format config ...` against `config`, asserting success.
 fn config_ok(config: &Path, args: &[&str]) -> String {
     let mut all = vec!["config"];
     all.extend_from_slice(args);
@@ -1788,9 +1791,9 @@ fn config_edit_runs_the_editor_and_validates() {
     let good = editor("good.sh", "margin = \"wide\"");
     let bad = editor("bad.sh", "notes = \"sometimes\"");
     let edit = |visual: &str| {
-        Command::new(env!("CARGO_BIN_EXE_md2epub"))
+        Command::new(env!("CARGO_BIN_EXE_md2format"))
             .args(["config", "edit"])
-            .env("MD2EPUB_CONFIG", &config)
+            .env("MD2FORMAT_CONFIG", &config)
             .env("VISUAL", visual)
             .output()
             .unwrap()
@@ -1799,7 +1802,7 @@ fn config_edit_runs_the_editor_and_validates() {
     assert!(out.status.success(), "{}", stderr_of(&out));
     assert!(stdout_of(&out).contains("valid"), "{}", stdout_of(&out));
     let text = std::fs::read_to_string(&config).unwrap();
-    assert!(text.starts_with("# md2epub user defaults."), "{text}");
+    assert!(text.starts_with("# md2format user defaults."), "{text}");
     assert_eq!(config_ok(&config, &["get", "margin"]).trim_end(), "wide");
     let out = edit(bad.to_str().unwrap());
     assert!(!out.status.success());
@@ -2316,7 +2319,7 @@ fn missing_user_css_points_at_the_user_config() {
     assert!(
         stderr.contains("missing.css")
             && stderr.contains("config.toml")
-            && stderr.contains("md2epub config unset css"),
+            && stderr.contains("md2format config unset css"),
         "{stderr}"
     );
     let msg = config_ok(&config, &["unset", "css"]);
@@ -2344,9 +2347,9 @@ fn config_edit_on_windows_runs_cmd_shims_and_quoted_paths() {
     let shim = tools.join("edit me.cmd");
     std::fs::write(&shim, "@echo margin = \"wide\">>%1\r\n").unwrap();
     let config = dir.path().join("cfg dir").join("config.toml");
-    let out = Command::new(env!("CARGO_BIN_EXE_md2epub"))
+    let out = Command::new(env!("CARGO_BIN_EXE_md2format"))
         .args(["config", "edit"])
-        .env("MD2EPUB_CONFIG", &config)
+        .env("MD2FORMAT_CONFIG", &config)
         .env("VISUAL", format!("\"{}\"", shim.display()))
         .output()
         .unwrap();

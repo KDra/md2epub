@@ -60,7 +60,7 @@ pub const MANIFEST_FILE: &str = "manifest.json";
 /// Name of the attachment folder inside an export directory.
 pub const ATTACHMENTS_DIR: &str = "attachments";
 /// `format` value of the manifest.
-const MANIFEST_FORMAT: &str = "md2epub-confluence";
+const MANIFEST_FORMAT: &str = "md2format-confluence";
 
 /// Namespace URIs used to check the output (Confluence ignores them).
 pub const AC_NS: &str = "http://atlassian.com/content";
@@ -156,7 +156,7 @@ fn attachment_name(href: &str) -> Option<&str> {
 // ---------------------------------------------------------------------------
 
 /// Whether `dir` is an export directory: it has a `manifest.json` whose
-/// `format` is md2epub's. A `manifest.json` of anything else (a web app,
+/// `format` is md2format's. A `manifest.json` of anything else (a web app,
 /// a browser extension) does not count, so such a directory is never
 /// overwritten.
 pub fn is_export_dir(dir: &Path) -> bool {
@@ -198,7 +198,7 @@ pub fn write_dir(export: &Export, dir: &Path) -> Result<()> {
             .is_none();
         if !empty && !is_export_dir(dir) {
             bail!(
-                "output directory {} is not empty and is not a Confluence export (no md2epub {MANIFEST_FILE}); \
+                "output directory {} is not empty and is not a Confluence export (no md2format {MANIFEST_FILE}); \
                  choose another -o",
                 dir.display()
             );
@@ -241,7 +241,7 @@ pub fn manifest_json(export: &Export) -> String {
     let value = serde_json::json!({
         "format": MANIFEST_FORMAT,
         "version": 1,
-        "generator": concat!("md2epub ", env!("CARGO_PKG_VERSION")),
+        "generator": concat!("md2format ", env!("CARGO_PKG_VERSION")),
         "title": export.title,
         "page": PAGE_FILE,
         "attachments": attachments,
@@ -261,7 +261,7 @@ pub fn read_dir(dir: &Path) -> Result<Export> {
         .with_context(|| format!("{} is not valid JSON", mpath.display()))?;
     if m["format"].as_str() != Some(MANIFEST_FORMAT) {
         bail!(
-            "{} is not an md2epub Confluence manifest (format is not \"{MANIFEST_FORMAT}\")",
+            "{} is not an md2format Confluence manifest (format is not \"{MANIFEST_FORMAT}\")",
             mpath.display()
         );
     }
@@ -454,11 +454,11 @@ pub fn to_storage(
         }
         own_anchor.insert(file.clone());
         let stem = file.trim_end_matches(".xhtml");
-        let mut name = format!("md2epub-{stem}");
+        let mut name = format!("md2format-{stem}");
         let mut n = 1;
         while conv.ids.contains(&name) {
             n += 1;
-            name = format!("md2epub-{stem}-{n}");
+            name = format!("md2format-{stem}-{n}");
         }
         conv.ids.insert(name.clone());
         conv.chapter_anchor.insert(file, name);
@@ -1511,7 +1511,7 @@ mod tests {
     #[test]
     fn images_become_attachments_or_urls() {
         let (x, used) = conv(
-            "<p><img src=\"../images/abc.png\" alt=\"Chart &quot;1&quot;\" title=\"T\" width=\"300\" height=\"100\"/> <img src=\"https://e.org/x.png\" alt=\"R\" data-md2epub-remote=\"1\"/> <img src=\"../images/m.png\" alt=\"E=mc^2\" class=\"math-inline\" width=\"63\" height=\"13\"/></p>",
+            "<p><img src=\"../images/abc.png\" alt=\"Chart &quot;1&quot;\" title=\"T\" width=\"300\" height=\"100\"/> <img src=\"https://e.org/x.png\" alt=\"R\" data-md2format-remote=\"1\"/> <img src=\"../images/m.png\" alt=\"E=mc^2\" class=\"math-inline\" width=\"63\" height=\"13\"/></p>",
         );
         assert!(x.contains("<ac:image ac:alt=\"Chart &quot;1&quot;\" ac:title=\"T\" ac:width=\"300\"><ri:attachment ri:filename=\"abc.png\" /></ac:image>"), "{x}");
         assert!(
@@ -1576,8 +1576,8 @@ mod tests {
         parse_ok(&x);
         assert!(x.starts_with("<ac:structured-macro ac:name=\"toc\""), "{x}");
         assert!(x.contains("<ac:link ac:anchor=\"b-sec\"><ac:plain-text-link-body><![CDATA[same]]></ac:plain-text-link-body></ac:link>"), "{x}");
-        assert!(x.contains("<ac:link ac:anchor=\"md2epub-ch002\"><ac:link-body>other <em>doc</em></ac:link-body></ac:link>"), "{x}");
-        assert!(x.contains("<ac:parameter ac:name=\"\">md2epub-ch002</ac:parameter></ac:structured-macro><p>intro</p>"), "{x}");
+        assert!(x.contains("<ac:link ac:anchor=\"md2format-ch002\"><ac:link-body>other <em>doc</em></ac:link-body></ac:link>"), "{x}");
+        assert!(x.contains("<ac:parameter ac:name=\"\">md2format-ch002</ac:parameter></ac:structured-macro><p>intro</p>"), "{x}");
         assert!(
             x.contains("<ac:link ac:anchor=\"b-sec\"><ac:plain-text-link-body><![CDATA[sec]]>"),
             "{x}"
@@ -1601,7 +1601,7 @@ mod tests {
         let (x, _, _) = to_storage(&chapters, false).unwrap();
         parse_ok(&x);
         assert!(x.contains("<ac:link ac:anchor=\"part-two\">"), "{x}");
-        assert!(!x.contains("md2epub-ch002"), "{x}");
+        assert!(!x.contains("md2format-ch002"), "{x}");
         assert_eq!(
             x.matches("<ac:parameter ac:name=\"\">part-two<").count(),
             1,

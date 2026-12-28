@@ -1,5 +1,5 @@
 // Vendored from the MiTeX Typst package 0.2.4 (Apache-2.0, see
-// LICENSE-Apache-2.0.txt). md2epub changes: the GPL `@preview/xarrow`
+// LICENSE-Apache-2.0.txt). md2format changes: the GPL `@preview/xarrow`
 // import is replaced by the built-in `stretch` below, and the prelude is
 // imported from this directory.
 #let xarrow(sym: sym.arrow.r, body) = math.attach(math.stretch(sym, size: 100% + 1em), t: body)

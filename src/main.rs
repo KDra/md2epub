@@ -1,8 +1,8 @@
 use std::process::ExitCode;
 
 use clap::FromArgMatches;
-use md2epub::cli::{Cli, Command, Flags, command_with_defaults};
-use md2epub::{pipeline, user_config};
+use md2format::cli::{Cli, Command, Flags, command_with_defaults};
+use md2format::{pipeline, user_config};
 
 fn main() -> ExitCode {
     // The Confluence token is never taken from the command line, where it
@@ -15,7 +15,7 @@ fn main() -> ExitCode {
         eprintln!(
             "error: the Confluence token is not accepted as an argument; set the {} \
              environment variable (or name another variable with --token-env NAME)",
-            md2epub::publish::TOKEN_ENV
+            md2format::publish::TOKEN_ENV
         );
         return ExitCode::from(2);
     }
@@ -45,7 +45,7 @@ fn main() -> ExitCode {
     if let Some(Command::Publish(args)) = &cli.command {
         let mut stdout = std::io::stdout().lock();
         let mut stderr = std::io::stderr();
-        return match md2epub::publish::run(&cli, args, &user, &mut stdout, &mut stderr) {
+        return match md2format::publish::run(&cli, args, &user, &mut stdout, &mut stderr) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("error: {e:#}");
@@ -85,12 +85,12 @@ fn main() -> ExitCode {
     }
 }
 
-/// `md2epub config ...`.
-fn config_main(cli: &Cli, action: Option<&md2epub::cli::ConfigAction>) -> ExitCode {
+/// `md2format config ...`.
+fn config_main(cli: &Cli, action: Option<&md2format::cli::ConfigAction>) -> ExitCode {
     if !cli.inputs.is_empty() || cli.flags != Flags::default() {
         eprintln!(
-            "error: `md2epub config` takes no input files or conversion options \
-             (use `md2epub config set <key> <value>` to change a default; \
+            "error: `md2format config` takes no input files or conversion options \
+             (use `md2format config set <key> <value>` to change a default; \
              inputs need a .md or .html extension, so a file named `config` cannot be one)"
         );
         return ExitCode::FAILURE;

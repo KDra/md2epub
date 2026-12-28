@@ -89,7 +89,7 @@ fn render_within(latex: &str, display: bool, timeout: Duration) -> Result<MathSv
     let latex = latex.to_string();
     let (tx, rx) = mpsc::channel();
     std::thread::Builder::new()
-        .name("md2epub-math".into())
+        .name("md2format-math".into())
         .stack_size(64 * 1024 * 1024)
         .spawn(move || {
             let result = std::panic::catch_unwind(|| render::render(&latex, display))

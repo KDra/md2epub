@@ -311,7 +311,7 @@ fn process_img(img: &Handle, base: &Base, ctx: &mut Ctx) {
 
 /// Marks an `<img>` whose `src` is a remote URL that was deliberately not
 /// downloaded (Confluence output only).
-pub const REMOTE_ATTR: &str = "data-md2epub-remote";
+pub const REMOTE_ATTR: &str = "data-md2format-remote";
 
 /// The URLs of a `srcset` value, largest descriptor (`w` or `x`) first.
 fn srcset_candidates(srcset: &str) -> Vec<String> {
@@ -1129,7 +1129,7 @@ fn http_agent() -> &'static ureq::Agent {
     AGENT.get_or_init(|| {
         ureq::Agent::config_builder()
             .timeout_global(Some(HTTP_TIMEOUT))
-            .user_agent(concat!("md2epub/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("md2format/", env!("CARGO_PKG_VERSION")))
             .build()
             .into()
     })
@@ -2578,7 +2578,7 @@ mod tests {
         transform(&doc, &mut ctx).unwrap();
         let out = dom::serialize_inner_xhtml(&dom::body(&doc).unwrap());
         assert_eq!(out.matches("<img").count(), 2, "{out}");
-        assert!(!out.contains("md2epub"), "{out}");
+        assert!(!out.contains("md2format"), "{out}");
         assert!(
             out.contains(r#"alt="only srcset""#) && out.contains(r#"alt="pic""#),
             "{out}"
